@@ -26,6 +26,22 @@ export const LIMIT_CALORIE_SHARE = { saturated_fat: 0.1, trans_fat: 0.01, sugar:
 
 const KCAL_PER_GRAM = { protein: 4, fat: 9, carbohydrate: 4, saturated_fat: 9, trans_fat: 9, sugar: 4 };
 
+/** Accepted ranges for the health profile; checked by both the profile form and /api/profile. */
+export const PROFILE_LIMITS = {
+  birthYear: { min: 1900, max: () => new Date().getFullYear() },
+  heightCm: { min: 50, max: 260 },
+  weightKg: { min: 20, max: 400 },
+};
+
+export function isValidProfileNumbers(p: Pick<ProfileInput, "birthYear" | "heightCm" | "weightKg">): boolean {
+  const { birthYear, heightCm, weightKg } = PROFILE_LIMITS;
+  return (
+    Number.isFinite(p.birthYear) && p.birthYear >= birthYear.min && p.birthYear <= birthYear.max() &&
+    Number.isFinite(p.heightCm) && p.heightCm >= heightCm.min && p.heightCm <= heightCm.max &&
+    Number.isFinite(p.weightKg) && p.weightKg >= weightKg.min && p.weightKg <= weightKg.max
+  );
+}
+
 export interface ProfileInput {
   gender: Gender;
   birthYear: number;

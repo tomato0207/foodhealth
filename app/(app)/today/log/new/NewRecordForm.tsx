@@ -48,6 +48,16 @@ export default function NewRecordForm({
       setError("請至少新增一項食物。");
       return;
     }
+    const invalid = items.some(
+      (item) =>
+        !Number.isFinite(item.quantity) ||
+        item.quantity <= 0 ||
+        Object.values(item.nutrients).some((v) => !Number.isFinite(v) || v < 0)
+    );
+    if (invalid) {
+      setError("有欄位標示為「無效」,請修正後再儲存。");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/records", {

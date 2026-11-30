@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { calculateNutrientTargets, type ProfileInput } from "@/lib/nutrition";
+import { calculateNutrientTargets, isValidProfileNumbers, type ProfileInput } from "@/lib/nutrition";
 import ProfileForm from "./ProfileForm";
 import TargetsTable from "./TargetsTable";
 import CalculationBasis from "./CalculationBasis";
@@ -30,16 +30,6 @@ const DEFAULT_PROFILE: ProfileInput = {
   goal: "MAINTAIN",
 };
 
-/** Same ranges the /api/profile endpoint accepts. */
-function isPlausibleProfile(p: ProfileInput): boolean {
-  const year = new Date().getFullYear();
-  return (
-    p.birthYear >= 1900 && p.birthYear <= year &&
-    p.heightCm >= 50 && p.heightCm <= 260 &&
-    p.weightKg >= 20 && p.weightKg <= 400
-  );
-}
-
 /** Holds the profile being edited so the targets table and calculation breakdown update live as the form changes. */
 export default function ProfileEditor({
   initialProfile,
@@ -51,8 +41,8 @@ export default function ProfileEditor({
   targets: StoredTarget[];
 }) {
   const [profile, setProfile] = useState<ProfileInput>(initialProfile ?? DEFAULT_PROFILE);
-  // while a field is half-typed (e.g. height "1"), keep previewing from the last saved profile
-  const previewProfile = isPlausibleProfile(profile) ? profile : (initialProfile ?? DEFAULT_PROFILE);
+  // while a field is empty or half-typed (e.g. height "1"), keep previewing from the last saved profile
+  const previewProfile = isValidProfileNumbers(profile) ? profile : (initialProfile ?? DEFAULT_PROFILE);
 
   const previewById = new Map(
     calculateNutrientTargets(previewProfile, nutrients).map((t) => [t.nutrientId, t.dailyTarget])

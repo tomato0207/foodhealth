@@ -1,5 +1,6 @@
 "use client";
 
+import NumberInput from "@/app/components/NumberInput";
 import type { DraftItem, NutrientDescriptor } from "./types";
 
 interface ItemsEditorProps {
@@ -22,7 +23,8 @@ export default function ItemsEditor({ items, nutrients, onChange }: ItemsEditorP
       items.map((item) => {
         if (item.clientId !== clientId) return item;
         const next = { ...item, ...patch };
-        if (next.perServingNutrients && patch.quantity !== undefined) {
+        // skip while the quantity is empty so the nutrients keep their last numbers
+        if (next.perServingNutrients && patch.quantity !== undefined && Number.isFinite(patch.quantity)) {
           next.nutrients = scale(next.perServingNutrients, next.quantity / (next.servingSize ?? 1));
         }
         return next;
@@ -59,12 +61,13 @@ export default function ItemsEditor({ items, nutrients, onChange }: ItemsEditorP
                 disabled={item.foodId !== null}
                 className="flex-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:bg-gray-50 disabled:opacity-70"
               />
-              <input
-                type="number"
-                step="0.1"
+              <NumberInput
                 value={item.quantity}
-                onChange={(e) => updateItem(item.clientId, { quantity: Number(e.target.value) })}
-                className="w-20 rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                decimal
+                min={0}
+                minExclusive
+                onChange={(quantity) => updateItem(item.clientId, { quantity })}
+                className="w-20 px-2 py-1 text-sm"
               />
               <input
                 value={item.unit}
@@ -85,13 +88,13 @@ export default function ItemsEditor({ items, nutrients, onChange }: ItemsEditorP
               {nutrients.map((n) => (
                 <label key={n.key} className="flex flex-col gap-0.5 text-xs text-gray-500">
                   {n.name}({n.unit})
-                  <input
-                    type="number"
-                    step="0.1"
+                  <NumberInput
                     value={item.nutrients[n.key] ?? 0}
+                    decimal
+                    min={0}
                     disabled={readOnlyNutrients}
-                    onChange={(e) => updateNutrient(item.clientId, n.key, Number(e.target.value))}
-                    className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:opacity-60"
+                    onChange={(value) => updateNutrient(item.clientId, n.key, value)}
+                    className="px-2 py-1 text-sm"
                   />
                 </label>
               ))}

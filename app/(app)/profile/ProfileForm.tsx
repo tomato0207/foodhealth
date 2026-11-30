@@ -10,7 +10,8 @@ import {
   type Gender,
   type Goal,
 } from "@/lib/types";
-import type { ProfileInput } from "@/lib/nutrition";
+import { PROFILE_LIMITS, isValidProfileNumbers, type ProfileInput } from "@/lib/nutrition";
+import NumberInput from "@/app/components/NumberInput";
 
 interface ProfileFormProps {
   /** controlled by ProfileEditor so the targets preview can follow every keystroke */
@@ -29,6 +30,10 @@ export default function ProfileForm({ value, onChange }: ProfileFormProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!isValidProfileNumbers(value)) {
+      setError("有欄位標示為「無效」,請修正後再儲存。");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch("/api/profile", {
@@ -66,33 +71,39 @@ export default function ProfileForm({ value, onChange }: ProfileFormProps) {
 
       <label className="flex flex-col gap-1 text-sm">
         出生年(西元)
-        <input
-          type="number"
+        <NumberInput
           value={birthYear}
-          onChange={(e) => set("birthYear", Number(e.target.value))}
-          className="rounded-lg border border-gray-200 bg-white px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          min={PROFILE_LIMITS.birthYear.min}
+          max={PROFILE_LIMITS.birthYear.max()}
+          placeholder="例如 2003"
+          onChange={(n) => set("birthYear", n)}
+          className="px-3 py-2"
         />
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
         身高(公分)
-        <input
-          type="number"
-          step="0.1"
+        <NumberInput
           value={heightCm}
-          onChange={(e) => set("heightCm", Number(e.target.value))}
-          className="rounded-lg border border-gray-200 bg-white px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          decimal
+          min={PROFILE_LIMITS.heightCm.min}
+          max={PROFILE_LIMITS.heightCm.max}
+          placeholder="例如 165"
+          onChange={(n) => set("heightCm", n)}
+          className="px-3 py-2"
         />
       </label>
 
       <label className="flex flex-col gap-1 text-sm">
         體重(公斤)
-        <input
-          type="number"
-          step="0.1"
+        <NumberInput
           value={weightKg}
-          onChange={(e) => set("weightKg", Number(e.target.value))}
-          className="rounded-lg border border-gray-200 bg-white px-3 py-2 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          decimal
+          min={PROFILE_LIMITS.weightKg.min}
+          max={PROFILE_LIMITS.weightKg.max}
+          placeholder="例如 60"
+          onChange={(n) => set("weightKg", n)}
+          className="px-3 py-2"
         />
       </label>
 

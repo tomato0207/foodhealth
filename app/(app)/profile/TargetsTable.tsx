@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { NUTRIENT_ICONS } from "@/lib/types";
+import NumberInput from "@/app/components/NumberInput";
 
 interface TargetRow {
   nutrientId: string;
@@ -64,17 +65,17 @@ function TargetRowItem({ row }: { row: TargetRow }) {
         )}
       </td>
       <td className="py-2 pr-3">
-        <input
-          type="number"
-          step="0.1"
-          value={value}
-          onChange={(e) => setValue(Number(e.target.value))}
-          className="w-24 rounded-lg border border-gray-200 bg-white px-2 py-1 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-        />
-        <span className="ml-1 text-gray-400">{row.unit}</span>
+        <span className="flex items-start gap-1">
+          <NumberInput value={value} decimal min={0} onChange={setValue} className="w-24 px-2 py-1" />
+          <span className="pt-1 text-gray-400">{row.unit}</span>
+        </span>
       </td>
       <td className="py-2 flex gap-2">
-        <button onClick={handleSave} disabled={saving} className="text-emerald-600 underline hover:text-emerald-700">
+        <button
+          onClick={handleSave}
+          disabled={saving || !Number.isFinite(value) || value < 0}
+          className="text-emerald-600 underline hover:text-emerald-700 disabled:cursor-not-allowed disabled:text-gray-300"
+        >
           儲存
         </button>
         {row.overridden && (

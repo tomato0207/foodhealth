@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { requireUser, AuthError } from "@/lib/auth";
-import { calculateNutrientTargets } from "@/lib/nutrition";
+import { calculateNutrientTargets, isValidProfileNumbers } from "@/lib/nutrition";
 import type { ActivityLevel, Gender, Goal } from "@/lib/types";
 
 const GENDERS: Gender[] = ["MALE", "FEMALE"];
@@ -28,15 +28,7 @@ export async function PUT(request: Request) {
     !GENDERS.includes(gender) ||
     !ACTIVITY_LEVELS.includes(activityLevel) ||
     !GOALS.includes(goal) ||
-    !Number.isFinite(birthYear) ||
-    birthYear < 1900 ||
-    birthYear > new Date().getFullYear() ||
-    !Number.isFinite(heightCm) ||
-    heightCm < 50 ||
-    heightCm > 260 ||
-    !Number.isFinite(weightKg) ||
-    weightKg < 20 ||
-    weightKg > 400
+    !isValidProfileNumbers({ birthYear, heightCm, weightKg })
   ) {
     return Response.json({ error: "個人資料格式不正確,請確認每個欄位。" }, { status: 400 });
   }
