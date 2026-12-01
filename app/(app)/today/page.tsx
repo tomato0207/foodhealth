@@ -20,7 +20,7 @@ export default async function TodayPage() {
   const user = await requireUser();
   const mealDate = todayDateString();
 
-  const [targets, records] = await Promise.all([
+  const [targets, records, nutrients] = await Promise.all([
     prisma.userNutrientTarget.findMany({
       where: { userId: user.id, nutrient: { trackable: true } },
       include: { nutrient: true },
@@ -30,6 +30,11 @@ export default async function TodayPage() {
       where: { userId: user.id, mealDate },
       include: { items: true },
       orderBy: { createdAt: "asc" },
+    }),
+    prisma.nutrient.findMany({
+      where: { trackable: true },
+      select: { key: true, name: true, unit: true },
+      orderBy: { sortOrder: "asc" },
     }),
   ]);
 
@@ -141,6 +146,7 @@ export default async function TodayPage() {
                 mealType={record.mealType as MealType}
                 imageId={record.imageId}
                 items={record.items}
+                nutrients={nutrients}
                 createdAt={record.createdAt.toISOString()}
               />
             ))}

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { formatDate, todayDateString } from "@/lib/date";
 import type { MealType } from "@/lib/types";
+import { sumIntake } from "@/lib/intake";
 import RecordCard from "@/app/_components/RecordCard";
 
 function daysAgo(n: number): string {
@@ -20,11 +21,18 @@ export default async function RecordsPage({
   const from = params.from || daysAgo(13);
   const to = params.to || todayDateString();
 
-  const records = await prisma.mealRecord.findMany({
-    where: { userId: user.id, mealDate: { gte: from, lte: to } },
-    include: { items: true },
-    orderBy: [{ mealDate: "desc" }, { createdAt: "asc" }],
-  });
+  const [records, nutrients] = await Promise.all([
+    prisma.mealRecord.findMany({
+      where: { userId: user.id, mealDate: { gte: from, lte: to } },
+      include: { items: true },
+      orderBy: [{ mealDate: "desc" }, { createdAt: "asc" }],
+    }),
+    prisma.nutrient.findMany({
+      where: { trackable: true },
+      select: { key: true, name: true, unit: true },
+      orderBy: { sortOrder: "asc" },
+    }),
+  ]);
 
   const byDate = new Map<string, typeof records>();
   for (const record of records) {
@@ -75,7 +83,12 @@ export default async function RecordsPage({
       ) : (
         dates.map((date) => (
           <section key={date}>
-            <h2 className="mb-2 font-medium text-gray-700">{date}</h2>
+            <h2 className="mb-2 flex items-baseline justify-between font-medium text-gray-700">
+              {date}
+              <span className="text-sm font-normal text-gray-500">
+                當日合計 {Math.round(sumIntake(byDate.get(date)!).calorie ?? 0).toLocaleString("zh-TW")} kcal
+              </span>
+            </h2>
             <div className="flex flex-col gap-3">
               {byDate.get(date)!.map((record) => (
                 <RecordCard
@@ -84,6 +97,7 @@ export default async function RecordsPage({
                   mealType={record.mealType as MealType}
                   imageId={record.imageId}
                   items={record.items}
+                  nutrients={nutrients}
                   createdAt={record.createdAt.toISOString()}
                 />
               ))}
