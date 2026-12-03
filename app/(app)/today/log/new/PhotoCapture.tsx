@@ -38,6 +38,7 @@ interface PhotoCaptureProps {
 }
 
 export default function PhotoCapture({ mode, onModeChange, providers, defaultProvider, onAnalyzed }: PhotoCaptureProps) {
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // preselect the server default, falling back to the first backend that is actually configured
   const [provider, setProvider] = useState<AiProviderOption["id"]>(() =>
@@ -72,6 +73,8 @@ export default function PhotoCapture({ mode, onModeChange, providers, defaultPro
     setFile(selected);
     setError(null);
     setPreviewUrl(selected ? URL.createObjectURL(selected) : null);
+    // clear the input so picking the same photo again still fires onChange
+    e.target.value = "";
   }
 
   async function handleAnalyze() {
@@ -166,11 +169,19 @@ export default function PhotoCapture({ mode, onModeChange, providers, defaultPro
         )}
       </div>
 
+      {/* capture opens the camera directly on phones; the second input has none, so it opens the gallery / files */}
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        onChange={handleFileChange}
+        className="hidden"
+      />
       <input
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        capture="environment"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -178,12 +189,19 @@ export default function PhotoCapture({ mode, onModeChange, providers, defaultPro
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
+          onClick={() => cameraInputRef.current?.click()}
+          className="flex items-center gap-2 rounded-lg border border-emerald-600 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-emerald-50 hover:shadow-md active:scale-[0.97] active:bg-emerald-100"
+        >
+          📷 {file ? "重新拍照" : "拍照"}
+        </button>
+        <button
+          type="button"
           onClick={() => fileInputRef.current?.click()}
           className="flex items-center gap-2 rounded-lg border border-emerald-600 bg-white px-4 py-2 text-sm font-medium text-emerald-700 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-emerald-50 hover:shadow-md active:scale-[0.97] active:bg-emerald-100"
         >
-          📁 {file ? "重新選擇照片" : "選擇照片"}
+          🖼️ 從相簿選擇
         </button>
-        {file && <span className="truncate text-sm text-gray-500">{file.name}</span>}
+        {file && <span className="w-full truncate text-sm text-gray-500 sm:w-auto">{file.name}</span>}
       </div>
 
       {previewUrl && (
